@@ -18,7 +18,7 @@ export default async function ProtectedAdminLayout({
 
   // Enforce strict auth + admin_profiles check whenever Supabase is configured
   if (supabaseReady && !session) {
-    redirect("/admin/login");
+    redirect("/admin/login?error=unauthorized");
   }
 
   return (

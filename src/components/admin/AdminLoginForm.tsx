@@ -2,24 +2,32 @@
 
 import { Lock, Sunrise } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 interface AdminLoginFormProps {
   supabaseReady: boolean;
   redirectTo: string;
+  initialError?: string | null;
 }
 
 export function AdminLoginForm({
   supabaseReady,
   redirectTo,
+  initialError = null,
 }: AdminLoginFormProps) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [isLoading, setIsLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(initialError);
+
+  useEffect(() => {
+    if (initialError && supabaseReady) {
+      // Clear non-admin session so the user can immediately log in with a valid admin account
+      const supabase = createSupabaseBrowserClient();
+      void supabase.auth.signOut();
+    }
+  }, [initialError, supabaseReady]);
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -45,8 +53,7 @@ export function AdminLoginForm({
         return;
       }
 
-      router.push(redirectTo || "/admin");
-      router.refresh();
+      window.location.assign(redirectTo || "/admin");
     } catch {
       setErrorMsg("Gagal terhubung ke layanan autentikasi Supabase.");
     } finally {

@@ -8,13 +8,13 @@ export const metadata: Metadata = {
 };
 
 interface AdminLoginPageProps {
-  searchParams: Promise<{ next?: string }>;
+  searchParams: Promise<{ next?: string; error?: string }>;
 }
 
 export default async function AdminLoginPage({
   searchParams,
 }: AdminLoginPageProps) {
-  const { next } = await searchParams;
+  const { next, error } = await searchParams;
   const supabaseReady = isSupabaseConfigured();
 
   return (
@@ -22,6 +22,11 @@ export default async function AdminLoginPage({
       <AdminLoginForm
         supabaseReady={supabaseReady}
         redirectTo={next && next.startsWith("/admin") ? next : "/admin"}
+        initialError={
+          error === "unauthorized"
+            ? "Akun Anda berhasil masuk, tetapi belum terdaftar di tabel admin_profiles atau belum memiliki izin akses admin."
+            : null
+        }
       />
     </main>
   );
