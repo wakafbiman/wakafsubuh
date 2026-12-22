@@ -1,5 +1,6 @@
 "use client";
 
+import { Lock, ShieldCheck } from "lucide-react";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -40,26 +41,39 @@ export function DonationForm({
   defaultAmount,
 }: DonationFormProps) {
   const router = useRouter();
-  const [programSlug, setProgramSlug] = useState(
-    defaultProgramSlug || programs[0]?.slug || "",
-  );
+  const initialSlug =
+    defaultProgramSlug && programs.some((p) => p.slug === defaultProgramSlug)
+      ? defaultProgramSlug
+      : programs[0]?.slug || "";
+
+  const [programSlug, setProgramSlug] = useState(initialSlug);
   const [donorName, setDonorName] = useState("");
   const [donorEmail, setDonorEmail] = useState("");
   const [donorPhone, setDonorPhone] = useState("");
   const [amount, setAmount] = useState<string>(
-    defaultAmount ? String(defaultAmount) : "50000",
+    defaultAmount && defaultAmount >= SITE_CONFIG.donation.minAmount
+      ? String(defaultAmount)
+      : "50000",
   );
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [donorPrayer, setDonorPrayer] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const numericAmount = Number(amount);
+  const displayCtaAmount =
+    Number.isFinite(numericAmount) && numericAmount >= SITE_CONFIG.donation.minAmount
+      ? formatRupiah(numericAmount)
+      : formatRupiah(SITE_CONFIG.donation.minAmount);
+
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrorMessage(null);
 
-    const numericAmount = Number(amount);
-    if (!Number.isFinite(numericAmount) || numericAmount < SITE_CONFIG.donation.minAmount) {
+    if (
+      !Number.isFinite(numericAmount) ||
+      numericAmount < SITE_CONFIG.donation.minAmount
+    ) {
       setErrorMessage(
         `Minimal wakaf adalah ${formatRupiah(SITE_CONFIG.donation.minAmount)}.`,
       );
@@ -76,7 +90,7 @@ export function DonationForm({
           donorName,
           donorEmail,
           donorPhone,
-          amount: numericAmount,
+          amount: Math.round(numericAmount),
           isAnonymous,
           donorPrayer,
         }),
@@ -90,7 +104,9 @@ export function DonationForm({
       };
 
       if (!response.ok || !data.orderId) {
-        setErrorMessage(data.error || "Gagal memproses transaksi wakaf.");
+        setErrorMessage(
+          data.error || "Gagal memproses transaksi wakaf. Silakan periksa data Anda.",
+        );
         return;
       }
 
@@ -101,7 +117,9 @@ export function DonationForm({
           onSuccess: () => router.push(`${statusPath}?state=success`),
           onPending: () => router.push(`${statusPath}?state=pending`),
           onError: () =>
-            setErrorMessage("Pembayaran gagal diproses. Silakan coba kembali."),
+            setErrorMessage(
+              "Pembayaran tidak dapat diselesaikan. Silakan coba kembali atau pilih metode lain.",
+            ),
           onClose: () => router.push(`${statusPath}?state=pending`),
         });
       } else if (data.redirectUrl) {
@@ -110,7 +128,9 @@ export function DonationForm({
         router.push(statusPath);
       }
     } catch {
-      setErrorMessage("Terjadi gangguan koneksi. Silakan coba beberapa saat lagi.");
+      setErrorMessage(
+        "Terjadi gangguan koneksi. Silakan periksa internet Anda dan coba lagi.",
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -129,140 +149,182 @@ export function DonationForm({
       <form
         id="form-wakaf"
         onSubmit={handleSubmit}
-        className="space-y-4 rounded-2xl border border-[var(--border-subtle)] bg-white p-6 shadow-sm"
+        className="space-y-5 rounded-2xl border border-[var(--border-subtle)] bg-white p-6 text-[var(--text-primary)] shadow-2xl sm:p-7"
       >
-        <div>
-          <h2 className="text-lg font-bold">Tunaikan Wakaf Subuh</h2>
-          <p className="text-sm text-[var(--text-muted)]">
-            Mulai dari {formatRupiah(SITE_CONFIG.donation.minAmount)} • Pembayaran terverifikasi Midtrans
-          </p>
-        </div>
-
-        <div>
-          <label htmlFor="wakaf-program" className="block text-sm font-medium">
-            Program Wakaf
-          </label>
-          <select
-            id="wakaf-program"
-            value={programSlug}
-            onChange={(e) => setProgramSlug(e.target.value)}
-            required
-            className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm"
-          >
-            {programs.map((program) => (
-              <option key={program.id} value={program.slug}>
-                {program.title}
-              </option>
-            ))}
-          </select>
-        </div>
-
-        <div>
-          <span className="block text-sm font-medium">Pilih Nominal Cepat</span>
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {SITE_CONFIG.donation.presets.map((preset) => (
-              <button
-                key={preset}
-                type="button"
-                onClick={() => setAmount(String(preset))}
-                className={`rounded-lg border px-3 py-2 text-sm font-semibold transition ${
-                  Number(amount) === preset
-                    ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white"
-                    : "border-[var(--border-subtle)] bg-white text-[var(--text-primary)] hover:border-[var(--brand-primary)]"
-                }`}
-              >
-                {formatRupiah(preset)}
-              </button>
-            ))}
-          </div>
-          <label htmlFor="wakaf-amount" className="mt-3 block text-sm font-medium">
-            Atau Nominal Lain (Rp)
-          </label>
-          <input
-            id="wakaf-amount"
-            type="number"
-            min={SITE_CONFIG.donation.minAmount}
-            step={1000}
-            value={amount}
-            onChange={(e) => setAmount(e.target.value)}
-            required
-            className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm"
-          />
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="flex flex-wrap items-start justify-between gap-2 border-b border-[var(--border-subtle)] pb-4">
           <div>
-            <label htmlFor="wakaf-name" className="block text-sm font-medium">
-              Nama Lengkap
+            <h2 className="text-lg font-extrabold text-[var(--brand-subuh)]">
+              Tunaikan Wakaf Sekarang
+            </h2>
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
+              Proses cepat &lt; 30 detik • QRIS, E-Wallet &amp; Virtual Account
+            </p>
+          </div>
+          <span className="rounded-full bg-[var(--brand-dawn-soft)] px-3 py-1 text-xs font-bold text-[#B45309]">
+            Min. {formatRupiah(SITE_CONFIG.donation.minAmount)}
+          </span>
+        </div>
+
+        {/* Step 1: Program & Nominal */}
+        <div className="space-y-3.5">
+          <div>
+            <label
+              htmlFor="wakaf-program"
+              className="block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]"
+            >
+              1. Pilih Program Wakaf
+            </label>
+            <select
+              id="wakaf-program"
+              value={programSlug}
+              onChange={(e) => setProgramSlug(e.target.value)}
+              required
+              className="mt-1.5 min-h-12 w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3.5 py-2.5 text-sm font-medium text-[var(--text-primary)] focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/20"
+            >
+              {programs.map((program) => (
+                <option key={program.id} value={program.slug}>
+                  {program.title}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <span className="block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+              2. Pilih Nominal Wakaf
+            </span>
+            <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {SITE_CONFIG.donation.presets.map((preset) => {
+                const isSelected = Number(amount) === preset;
+                return (
+                  <button
+                    key={preset}
+                    type="button"
+                    onClick={() => setAmount(String(preset))}
+                    className={`tabular-nums min-h-12 cursor-pointer rounded-xl border px-2 py-2.5 text-xs font-bold transition ${
+                      isSelected
+                        ? "border-[var(--brand-primary)] bg-[var(--brand-primary)] text-white shadow-sm"
+                        : "border-[var(--border-subtle)] bg-white text-[var(--text-primary)] hover:border-[var(--brand-primary)] hover:bg-[var(--brand-primary-soft)]"
+                    }`}
+                  >
+                    {formatRupiah(preset)}
+                  </button>
+                );
+              })}
+            </div>
+
+            <label
+              htmlFor="wakaf-amount"
+              className="mt-3 block text-xs font-semibold text-[var(--text-muted)]"
+            >
+              Atau masukkan nominal lain (Rp)
             </label>
             <input
-              id="wakaf-name"
-              type="text"
-              value={donorName}
-              onChange={(e) => setDonorName(e.target.value)}
-              placeholder="Nama Anda"
+              id="wakaf-amount"
+              type="number"
+              inputMode="numeric"
+              min={SITE_CONFIG.donation.minAmount}
+              step={1000}
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
               required
-              className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm"
-            />
-          </div>
-          <div>
-            <label htmlFor="wakaf-phone" className="block text-sm font-medium">
-              Nomor WhatsApp
-            </label>
-            <input
-              id="wakaf-phone"
-              type="tel"
-              value={donorPhone}
-              onChange={(e) => setDonorPhone(e.target.value)}
-              placeholder="08xxxxxxxxxx"
-              required
-              className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm"
+              className="tabular-nums mt-1 min-h-12 w-full rounded-xl border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm font-semibold focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/20"
             />
           </div>
         </div>
 
-        <div>
-          <label htmlFor="wakaf-email" className="block text-sm font-medium">
-            Email (untuk bukti wakaf)
+        {/* Step 2: Wakif Details */}
+        <div className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
+          <span className="block text-xs font-bold uppercase tracking-wide text-[var(--text-muted)]">
+            3. Data Wakif (Untuk Bukti Wakaf)
+          </span>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="wakaf-name" className="block text-xs font-semibold text-[var(--text-primary)]">
+                Nama Lengkap
+              </label>
+              <input
+                id="wakaf-name"
+                type="text"
+                autoComplete="name"
+                value={donorName}
+                onChange={(e) => setDonorName(e.target.value)}
+                placeholder="Nama lengkap Anda"
+                required
+                className="mt-1 min-h-12 w-full rounded-xl border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/20"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="wakaf-phone" className="block text-xs font-semibold text-[var(--text-primary)]">
+                Nomor WhatsApp
+              </label>
+              <input
+                id="wakaf-phone"
+                type="tel"
+                autoComplete="tel"
+                value={donorPhone}
+                onChange={(e) => setDonorPhone(e.target.value)}
+                placeholder="08xxxxxxxxxx"
+                required
+                className="mt-1 min-h-12 w-full rounded-xl border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/20"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="wakaf-email" className="block text-xs font-semibold text-[var(--text-primary)]">
+              Email (bukti wakaf dikirim otomatis)
+            </label>
+            <input
+              id="wakaf-email"
+              type="email"
+              autoComplete="email"
+              value={donorEmail}
+              onChange={(e) => setDonorEmail(e.target.value)}
+              placeholder="nama@email.com"
+              required
+              className="mt-1 min-h-12 w-full rounded-xl border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/20"
+            />
+          </div>
+
+          <div>
+            <label htmlFor="wakaf-prayer" className="block text-xs font-semibold text-[var(--text-primary)]">
+              Doa atau Niat Wakaf (Opsional)
+            </label>
+            <textarea
+              id="wakaf-prayer"
+              rows={2}
+              maxLength={300}
+              value={donorPrayer}
+              onChange={(e) => setDonorPrayer(e.target.value)}
+              placeholder="Tuliskan doa terbaik untuk keluarga atau orang tua..."
+              className="mt-1 w-full rounded-xl border border-[var(--border-subtle)] px-3.5 py-2.5 text-sm focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/20"
+            />
+          </div>
+
+          <label className="flex cursor-pointer items-center gap-2.5 text-xs text-[var(--text-muted)]">
+            <input
+              type="checkbox"
+              checked={isAnonymous}
+              onChange={(e) => setIsAnonymous(e.target.checked)}
+              className="h-4 w-4 rounded border-[var(--border-subtle)] accent-[var(--brand-primary)]"
+            />
+            Sembunyikan nama saya di daftar publik (tampilkan sebagai &ldquo;Hamba Allah&rdquo;)
           </label>
-          <input
-            id="wakaf-email"
-            type="email"
-            value={donorEmail}
-            onChange={(e) => setDonorEmail(e.target.value)}
-            placeholder="nama@email.com"
-            required
-            className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm"
-          />
         </div>
 
-        <div>
-          <label htmlFor="wakaf-prayer" className="block text-sm font-medium">
-            Doa atau Niat Wakaf (Opsional)
-          </label>
-          <textarea
-            id="wakaf-prayer"
-            rows={2}
-            maxLength={300}
-            value={donorPrayer}
-            onChange={(e) => setDonorPrayer(e.target.value)}
-            placeholder="Tuliskan doa terbaik Anda..."
-            className="mt-1 w-full rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-sm"
-          />
-        </div>
-
-        <label className="flex items-center gap-2 text-sm text-[var(--text-muted)]">
-          <input
-            type="checkbox"
-            checked={isAnonymous}
-            onChange={(e) => setIsAnonymous(e.target.checked)}
-            className="h-4 w-4 rounded border-[var(--border-subtle)]"
-          />
-          Sembunyikan nama saya di daftar publik (tampilkan sebagai &ldquo;Hamba Allah&rdquo;)
-        </label>
+        {/* Ikrar Wakaf Uang Note */}
+        <p className="rounded-xl bg-[var(--surface-bg)] px-3.5 py-2.5 text-xs leading-relaxed text-[var(--text-muted)]">
+          <strong className="text-[var(--brand-subuh)]">Ikrar Wakaf Uang:</strong> Dengan melanjutkan, saya berniat menunaikan wakaf uang secara ikhlas untuk dikelola oleh Nazhir Wakaf Yayasan BIMAN sesuai syariah.
+        </p>
 
         {errorMessage ? (
-          <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">
+          <p
+            role="alert"
+            className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"
+          >
             {errorMessage}
           </p>
         ) : null}
@@ -270,10 +332,28 @@ export function DonationForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full cursor-pointer rounded-lg bg-[var(--brand-primary)] px-4 py-3 text-sm font-semibold text-white transition hover:bg-[var(--brand-primary-dark)] disabled:cursor-not-allowed disabled:opacity-60"
+          className="min-h-12 w-full cursor-pointer rounded-xl bg-[var(--brand-dawn)] px-5 py-3.5 text-sm font-bold text-white shadow-md transition hover:bg-[var(--brand-dawn-hover)] disabled:cursor-not-allowed disabled:opacity-60"
         >
-          {isSubmitting ? "Memproses transaksi..." : "Lanjutkan Pembayaran Wakaf"}
+          {isSubmitting ? (
+            "Menghubungkan ke Midtrans..."
+          ) : (
+            <>
+              Lanjut Pembayaran •{" "}
+              <span className="tabular-nums">{displayCtaAmount}</span>
+            </>
+          )}
         </button>
+
+        <div className="flex flex-wrap items-center justify-center gap-4 text-xs text-[var(--text-muted)]">
+          <span className="inline-flex items-center gap-1">
+            <Lock className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+            Data kontak dilindungi UU PDP
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <ShieldCheck className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
+            Terverifikasi Midtrans
+          </span>
+        </div>
       </form>
     </>
   );

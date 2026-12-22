@@ -1,19 +1,57 @@
 @import "tailwindcss";
 
 /*
- * Semantic design tokens — ready to be customized during Phase 2 (UI/UX Design).
+ * Wakaf Subuh — "Cahaya Fajar" Design Tokens (Phase 2 Approved)
  */
 :root {
-  --brand-primary: #0f766e;
-  --brand-primary-dark: #115e59;
-  --brand-accent: #d97706;
-  --surface-bg: #f8fafc;
+  --brand-subuh: #0b2e33;
+  --brand-primary: #0d6e6e;
+  --brand-primary-dark: #095555;
+  --brand-primary-soft: #eaf6f5;
+  --brand-dawn: #d9822b;
+  --brand-dawn-hover: #b86a1e;
+  --brand-dawn-soft: #fdf3e7;
+  --surface-bg: #faf9f6;
   --surface-card: #ffffff;
-  --text-primary: #0f172a;
-  --text-muted: #475569;
-  --border-subtle: #e2e8f0;
+  --text-primary: #102327;
+  --text-muted: #52656a;
+  --border-subtle: #e2e8e8;
 }
 
 @theme inline {
   --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.dawn-hero {
+  background:
+    radial-gradient(
+      circle at 82% 96%,
+      rgba(217, 130, 43, 0.36) 0%,
+      rgba(13, 110, 110, 0.2) 42%,
+      transparent 72%
+    ),
+    linear-gradient(135deg, #071f23 0%, #0b2e33 52%, #114b50 100%);
+}
+
+.dawn-banner {
+  background: linear-gradient(120deg, #fdf3e7 0%, #fff9f0 55%, #eaf6f5 100%);
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
 }
