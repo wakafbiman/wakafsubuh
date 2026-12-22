@@ -1,0 +1,19 @@
+@import "tailwindcss";
+
+/*
+ * Semantic design tokens — ready to be customized during Phase 2 (UI/UX Design).
+ */
+:root {
+  --brand-primary: #0f766e;
+  --brand-primary-dark: #115e59;
+  --brand-accent: #d97706;
+  --surface-bg: #f8fafc;
+  --surface-card: #ffffff;
+  --text-primary: #0f172a;
+  --text-muted: #475569;
+  --border-subtle: #e2e8f0;
+}
+
+@theme inline {
+  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
+}
