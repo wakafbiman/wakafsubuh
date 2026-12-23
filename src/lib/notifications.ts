@@ -1,14 +1,30 @@
 import { formatRupiah, normalizeIndonesianPhone } from "./format";
+import { getReceiptSettings } from "./receipt-settings.server";
+import {
+  escapeHtml,
+  type ReceiptRenderData,
+  type ReceiptSettings,
+  renderEmailReceiptHtml,
+  renderEmailReceiptSubject,
+  renderWhatsAppReceiptText,
+} from "./receipt-templates";
 import { SITE_CONFIG } from "./site-config";
 
 export interface ReceiptPayload {
   orderId: string;
   donorName: string;
-  donorEmail: string;
-  donorPhone: string;
+  donorEmail?: string | null;
+  donorPhone?: string | null;
+  donorPrayer?: string | null;
   programTitle: string;
   amount: number;
   paidAt: string;
+  paymentType?: string | null;
+}
+
+export interface ReceiptDispatchResult {
+  emailSent: boolean;
+  waSent: boolean;
 }
 
 export interface ReminderDispatchPayload {
@@ -23,29 +39,35 @@ export interface ReminderDispatchPayload {
 }
 
 /**
- * Sends a donation receipt email via Resend (gracefully no-ops if RESEND_API_KEY is unset).
+ * Sends a branded donation receipt email via Resend using editable receipt_settings.
  */
-export async function sendEmailReceipt(payload: ReceiptPayload): Promise<boolean> {
+export async function sendEmailReceipt(
+  payload: ReceiptPayload,
+  settingsOverride?: ReceiptSettings,
+): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey) return false;
+  const recipient = payload.donorEmail?.trim();
+  if (!apiKey || !recipient) return false;
 
-  const from = process.env.EMAIL_FROM || "Wakaf Subuh <no-reply@wakafsubuh.com>";
-  const receiptUrl = `${SITE_CONFIG.url}/wakaf/status/${encodeURIComponent(payload.orderId)}`;
-  const formattedAmount = formatRupiah(payload.amount);
+  const settings = settingsOverride ?? (await getReceiptSettings());
+  if (!settings.email_enabled && !settingsOverride) return false;
 
-  const html = `
-    <div style="font-family: sans-serif; max-width: 560px; margin: 0 auto; color: #1f2937;">
-      <h2>Jazakallahu Khairan, ${escapeHtml(payload.donorName)}</h2>
-      <p>Wakaf Anda telah kami terima dengan amanah melalui <strong>${SITE_CONFIG.organization.legalName}</strong>.</p>
-      <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
-        <tr><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb;">Nomor Transaksi</td><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: right;"><strong>${escapeHtml(payload.orderId)}</strong></td></tr>
-        <tr><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb;">Program</td><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: right;">${escapeHtml(payload.programTitle)}</td></tr>
-        <tr><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb;">Nominal Wakaf</td><td style="padding: 8px 0; border-bottom: 1px solid #e5e7eb; text-align: right;"><strong>${formattedAmount}</strong></td></tr>
-      </table>
-      <p><a href="${receiptUrl}">Lihat Bukti Wakaf &amp; Aktifkan Pengingat Subuh</a></p>
-      <p style="font-size: 12px; color: #6b7280;">Semoga Allah SWT mengganti harta yang diwakafkan dengan keberkahan dan pahala jariyah yang terus mengalir.</p>
-    </div>
-  `;
+  const from =
+    process.env.EMAIL_FROM || "Wakaf Subuh BIMAN <salam@wakafsubuh.com>";
+  const renderData: ReceiptRenderData = {
+    orderId: payload.orderId,
+    donorName: payload.donorName,
+    donorEmail: recipient,
+    donorPhone: payload.donorPhone,
+    donorPrayer: payload.donorPrayer,
+    programTitle: payload.programTitle,
+    amount: payload.amount,
+    paidAt: payload.paidAt,
+    paymentType: payload.paymentType,
+  };
+
+  const subject = renderEmailReceiptSubject(settings, renderData);
+  const html = renderEmailReceiptHtml(settings, renderData);
 
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -55,22 +77,31 @@ export async function sendEmailReceipt(payload: ReceiptPayload): Promise<boolean
     },
     body: JSON.stringify({
       from,
-      to: [payload.donorEmail],
-      subject: `Bukti Wakaf ${formattedAmount} — ${payload.programTitle} (${payload.orderId})`,
+      to: [recipient],
+      subject,
       html,
     }),
   });
 
-  return res.ok;
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.error("[notifications] Resend email receipt failed:", res.status, errText);
+    return false;
+  }
+
+  return true;
 }
 
 /**
- * Sends a WhatsApp message via a configurable provider adapter (e.g., Fonnte / Wablas).
+ * Sends a WhatsApp message via Fonnte / Custom HTTP gateway.
  */
-export async function sendWhatsAppMessage(phone: string, message: string): Promise<boolean> {
+export async function sendWhatsAppMessage(
+  phone: string,
+  message: string,
+): Promise<boolean> {
   const apiUrl = process.env.WHATSAPP_API_URL;
   const token = process.env.WHATSAPP_API_TOKEN;
-  if (!apiUrl || !token) return false;
+  if (!apiUrl || !token || !phone.trim()) return false;
 
   const target = normalizeIndonesianPhone(phone);
   const res = await fetch(apiUrl, {
@@ -82,27 +113,126 @@ export async function sendWhatsAppMessage(phone: string, message: string): Promi
     body: JSON.stringify({ target, message }),
   });
 
-  return res.ok;
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.error("[notifications] WhatsApp gateway failed:", res.status, errText);
+    return false;
+  }
+
+  return true;
 }
 
-export async function sendDonationReceipts(payload: ReceiptPayload): Promise<void> {
-  const receiptUrl = `${SITE_CONFIG.url}/wakaf/status/${encodeURIComponent(payload.orderId)}`;
-  const waMessage = [
-    `Assalamu'alaikum ${payload.donorName},`,
-    ``,
-    `Jazakallahu khairan. Wakaf Anda telah kami terima:`,
-    `• Program: ${payload.programTitle}`,
-    `• Nominal: ${formatRupiah(payload.amount)}`,
-    `• ID Transaksi: ${payload.orderId}`,
-    ``,
-    `Bukti transaksi: ${receiptUrl}`,
-    `— Nazhir Wakaf BIMAN Foundation`,
-  ].join("\n");
+/**
+ * Sends a WhatsApp Business HSM receipt via Mekari Qontak Chat API.
+ * Uses QONTAK_API_TOKEN (or falls back to WHATSAPP_API_TOKEN) plus
+ * wa_qontak_channel_id & wa_qontak_template_id configured in Superadmin dashboard.
+ */
+async function sendQontakReceipt(
+  payload: ReceiptPayload,
+  settings: ReceiptSettings,
+): Promise<boolean> {
+  const token = process.env.QONTAK_API_TOKEN || process.env.WHATSAPP_API_TOKEN;
+  const channelId = settings.wa_qontak_channel_id?.trim();
+  const templateId = settings.wa_qontak_template_id?.trim();
+  const phone = payload.donorPhone?.trim();
 
-  await Promise.allSettled([
-    sendEmailReceipt(payload),
-    sendWhatsAppMessage(payload.donorPhone, waMessage),
+  if (!token || !channelId || !templateId || !phone) {
+    return false;
+  }
+
+  const target = normalizeIndonesianPhone(phone);
+  const receiptUrl = `${SITE_CONFIG.url}/wakaf/status/${encodeURIComponent(payload.orderId)}`;
+  const endpoint =
+    process.env.QONTAK_API_URL ||
+    "https://service-chat.qontak.com/api/open/v1/broadcasts/whatsapp/direct";
+
+  const res = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      to_number: target,
+      to_name: payload.donorName,
+      message_template_id: templateId,
+      channel_integration_id: channelId,
+      language: { code: "id" },
+      parameters: {
+        body: [
+          { key: "1", value: "donor_name", value_text: payload.donorName },
+          { key: "2", value: "program_title", value_text: payload.programTitle },
+          { key: "3", value: "amount", value_text: formatRupiah(payload.amount) },
+          { key: "4", value: "order_id", value_text: payload.orderId },
+          { key: "5", value: "receipt_url", value_text: receiptUrl },
+        ],
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => "");
+    console.error("[notifications] Qontak WhatsApp receipt failed:", res.status, errText);
+    return false;
+  }
+
+  return true;
+}
+
+/**
+ * Sends a WhatsApp donation receipt using the active provider in receipt_settings.
+ */
+export async function sendWhatsAppReceipt(
+  payload: ReceiptPayload,
+  settingsOverride?: ReceiptSettings,
+): Promise<boolean> {
+  const phone = payload.donorPhone?.trim();
+  if (!phone) return false;
+
+  const settings = settingsOverride ?? (await getReceiptSettings());
+  if (!settings.wa_enabled && !settingsOverride) return false;
+
+  if (settings.wa_provider === "qontak") {
+    return sendQontakReceipt(payload, settings);
+  }
+
+  const message = renderWhatsAppReceiptText(settings, {
+    orderId: payload.orderId,
+    donorName: payload.donorName,
+    donorEmail: payload.donorEmail,
+    donorPhone: phone,
+    donorPrayer: payload.donorPrayer,
+    programTitle: payload.programTitle,
+    amount: payload.amount,
+    paidAt: payload.paidAt,
+    paymentType: payload.paymentType,
+  });
+
+  return sendWhatsAppMessage(phone, message);
+}
+
+/**
+ * Dispatches Email & WhatsApp receipts upon successful Midtrans settlement.
+ * Respects superadmin toggles and skips channels without donor contact info.
+ */
+export async function sendDonationReceipts(
+  payload: ReceiptPayload,
+): Promise<ReceiptDispatchResult> {
+  const settings = await getReceiptSettings();
+
+  const [emailResult, waResult] = await Promise.allSettled([
+    settings.email_enabled && payload.donorEmail?.trim()
+      ? sendEmailReceipt(payload, settings)
+      : Promise.resolve(false),
+    settings.wa_enabled && payload.donorPhone?.trim()
+      ? sendWhatsAppReceipt(payload, settings)
+      : Promise.resolve(false),
   ]);
+
+  return {
+    emailSent: emailResult.status === "fulfilled" && emailResult.value,
+    waSent: waResult.status === "fulfilled" && waResult.value,
+  };
 }
 
 export async function sendWakafSubuhReminder(
@@ -134,7 +264,7 @@ export async function sendWakafSubuhReminder(
     payload.email &&
     process.env.RESEND_API_KEY
   ) {
-    const from = process.env.EMAIL_FROM || "Wakaf Subuh <no-reply@wakafsubuh.com>";
+    const from = process.env.EMAIL_FROM || "Wakaf Subuh BIMAN <salam@wakafsubuh.com>";
     tasks.push(
       fetch("https://api.resend.com/emails", {
         method: "POST",
@@ -157,13 +287,4 @@ export async function sendWakafSubuhReminder(
 
   const results = await Promise.allSettled(tasks);
   return results.some((r) => r.status === "fulfilled" && r.value);
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
 }

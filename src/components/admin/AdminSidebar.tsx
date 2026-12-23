@@ -7,6 +7,7 @@ import {
   LayoutDashboard,
   LogOut,
   Mail,
+  MailCheck,
   Menu,
   Newspaper,
   ReceiptText,
@@ -20,13 +21,14 @@ import type { AdminSession } from "@/lib/admin-auth";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 const ADMIN_NAV = [
-  { href: "/admin", label: "Ringkasan", icon: LayoutDashboard },
-  { href: "/admin/donasi", label: "Transaksi Wakaf", icon: ReceiptText },
-  { href: "/admin/program", label: "Program Wakaf", icon: FolderHeart },
-  { href: "/admin/kabar", label: "Kabar Wakaf", icon: Newspaper },
-  { href: "/admin/laporan", label: "Laporan PDF", icon: FileText },
-  { href: "/admin/pengingat", label: "Pengingat Subuh", icon: BellRing },
-  { href: "/admin/pesan", label: "Pesan Masuk", icon: Mail },
+  { href: "/admin", label: "Ringkasan", icon: LayoutDashboard, superadminOnly: false },
+  { href: "/admin/donasi", label: "Transaksi Wakaf", icon: ReceiptText, superadminOnly: false },
+  { href: "/admin/program", label: "Program Wakaf", icon: FolderHeart, superadminOnly: false },
+  { href: "/admin/kabar", label: "Kabar Wakaf", icon: Newspaper, superadminOnly: false },
+  { href: "/admin/laporan", label: "Laporan PDF", icon: FileText, superadminOnly: false },
+  { href: "/admin/pengingat", label: "Pengingat Subuh", icon: BellRing, superadminOnly: false },
+  { href: "/admin/pesan", label: "Pesan Masuk", icon: Mail, superadminOnly: false },
+  { href: "/admin/kwitansi", label: "Kwitansi & WA", icon: MailCheck, superadminOnly: true },
 ];
 
 interface AdminSidebarProps {
@@ -85,7 +87,12 @@ export function AdminSidebar({ session, supabaseReady }: AdminSidebarProps) {
       )}
 
       <nav aria-label="Navigasi admin" className="mt-5 space-y-1">
-        {ADMIN_NAV.map((item) => {
+        {ADMIN_NAV.filter(
+          (item) =>
+            !item.superadminOnly ||
+            !supabaseReady ||
+            session?.role === "superadmin",
+        ).map((item) => {
           const Icon = item.icon;
           const active =
             item.href === "/admin"

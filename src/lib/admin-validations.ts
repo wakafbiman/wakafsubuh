@@ -47,3 +47,54 @@ export const adminReportSchema = z.object({
   pdf_url: z.string().trim().url("URL PDF tidak valid"),
   is_published: z.boolean().optional().default(true),
 });
+
+const hexColorRegex = /^#[0-9A-Fa-f]{6}$/;
+
+export const adminReceiptSettingsSchema = z.object({
+  email_enabled: z.boolean(),
+  email_subject: z.string().trim().min(3, "Subjek email minimal 3 karakter").max(200),
+  email_header_title: z.string().trim().min(2, "Judul header minimal 2 karakter").max(120),
+  email_header_subtitle: z.string().trim().min(2, "Subjudul header minimal 2 karakter").max(120),
+  email_logo_url: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || /^https?:\/\/.+/i.test(val),
+      "URL logo harus diawali http:// atau https://",
+    )
+    .nullable()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  email_primary_color: z.string().trim().regex(hexColorRegex, "Warna hex tidak valid (contoh: #0B2E33)"),
+  email_accent_color: z.string().trim().regex(hexColorRegex, "Warna hex tidak valid (contoh: #D9822B)"),
+  email_greeting: z.string().trim().min(2).max(200),
+  email_body_intro: z.string().trim().min(5).max(1000),
+  email_closing_doa: z.string().trim().min(5).max(1000),
+  email_footer_note: z.string().trim().min(2).max(500),
+  email_cta_label: z.string().trim().min(2).max(120),
+  email_show_prayer: z.boolean(),
+
+  wa_enabled: z.boolean(),
+  wa_provider: z.enum(["fonnte", "qontak", "custom"]),
+  wa_message_template: z.string().trim().min(10, "Template WhatsApp minimal 10 karakter").max(2000),
+  wa_qontak_template_id: z
+    .string()
+    .trim()
+    .max(120)
+    .nullable()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+  wa_qontak_channel_id: z
+    .string()
+    .trim()
+    .max(120)
+    .nullable()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
+});
+
+export const adminTestReceiptSchema = z.object({
+  channel: z.enum(["email", "whatsapp"]),
+  target: z.string().trim().min(3, "Tujuan pengiriman wajib diisi").max(160),
+  settings: adminReceiptSettingsSchema.optional(),
+});

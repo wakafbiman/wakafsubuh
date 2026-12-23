@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
   const { data: donation, error: fetchError } = await supabaseAdmin
     .from("donations")
     .select(
-      "id, order_id, donor_name, donor_email, donor_phone, amount, status, receipt_sent_at, programs(title)",
+      "id, order_id, donor_name, donor_email, donor_phone, donor_prayer, amount, status, receipt_sent_at, programs(title)",
     )
     .eq("order_id", payload.order_id)
     .single();
@@ -73,20 +73,36 @@ export async function POST(request: NextRequest) {
     const programTitle =
       (programRecord as { title?: string } | null)?.title ?? "Wakaf Subuh";
 
-    await sendDonationReceipts({
+    const dispatchResult = await sendDonationReceipts({
       orderId: donation.order_id,
       donorName: donation.donor_name,
       donorEmail: donation.donor_email,
       donorPhone: donation.donor_phone,
+      donorPrayer: donation.donor_prayer,
       programTitle,
       amount: Number(donation.amount),
       paidAt: payload.settlement_time ?? nowIso,
+      paymentType: payload.payment_type ?? null,
     });
 
-    await supabaseAdmin
-      .from("donations")
-      .update({ receipt_sent_at: new Date().toISOString() })
-      .eq("id", donation.id);
+    const sentAt = new Date().toISOString();
+    const receiptUpdate: Record<string, string> = {};
+    if (dispatchResult.emailSent || dispatchResult.waSent) {
+      receiptUpdate.receipt_sent_at = sentAt;
+    }
+    if (dispatchResult.emailSent) {
+      receiptUpdate.receipt_email_sent_at = sentAt;
+    }
+    if (dispatchResult.waSent) {
+      receiptUpdate.receipt_wa_sent_at = sentAt;
+    }
+
+    if (Object.keys(receiptUpdate).length > 0) {
+      await supabaseAdmin
+        .from("donations")
+        .update(receiptUpdate)
+        .eq("id", donation.id);
+    }
   }
 
   return NextResponse.json({ ok: true, status: nextStatus });
