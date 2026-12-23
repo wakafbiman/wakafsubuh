@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Plus, Save, Trash2, X } from "lucide-react";
+import { ImagePlus, Pencil, Plus, Save, Trash2, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatDateId } from "@/lib/format";
@@ -31,6 +31,8 @@ export function ArticleManager({ initialArticles }: ArticleManagerProps) {
   const [status, setStatus] = useState<"draft" | "published">("published");
   const [excerpt, setExcerpt] = useState("");
   const [contentMd, setContentMd] = useState("");
+  const [coverImageUrl, setCoverImageUrl] = useState("");
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
 
   const [saving, setSaving] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -43,6 +45,7 @@ export function ArticleManager({ initialArticles }: ArticleManagerProps) {
     setStatus("published");
     setExcerpt("");
     setContentMd("");
+    setCoverImageUrl("");
     setFeedback(null);
     setShowForm(true);
   }
@@ -55,8 +58,45 @@ export function ArticleManager({ initialArticles }: ArticleManagerProps) {
     setStatus(article.status);
     setExcerpt(article.excerpt);
     setContentMd(article.content_md);
+    setCoverImageUrl(article.cover_image_url ?? "");
     setFeedback(null);
     setShowForm(true);
+  }
+
+  async function handlePhotoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setUploadingPhoto(true);
+    setFeedback(null);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      formData.append("folder", "kabar");
+
+      const res = await fetch("/api/admin/media", {
+        method: "POST",
+        body: formData,
+      });
+      const data = (await res.json()) as { url?: string; error?: string };
+      if (!res.ok || !data.url) {
+        setFeedback({
+          type: "err",
+          text: data.error || "Gagal mengunggah foto Kabar Wakaf.",
+        });
+        return;
+      }
+      setCoverImageUrl(data.url);
+      setFeedback({ type: "ok", text: "Foto berhasil diunggah." });
+    } catch {
+      setFeedback({
+        type: "err",
+        text: "Gangguan jaringan saat mengunggah foto.",
+      });
+    } finally {
+      setUploadingPhoto(false);
+      e.target.value = "";
+    }
   }
 
   async function handleSave(e: React.FormEvent<HTMLFormElement>) {
@@ -76,6 +116,7 @@ export function ArticleManager({ initialArticles }: ArticleManagerProps) {
           status,
           excerpt,
           content_md: contentMd,
+          cover_image_url: coverImageUrl.trim() || null,
         }),
       });
       const data = (await res.json()) as { article?: Article; error?: string };
@@ -225,6 +266,53 @@ export function ArticleManager({ initialArticles }: ArticleManagerProps) {
               </div>
             </div>
 
+            {/* Cover Photo Upload */}
+            <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="flex items-center gap-1.5 text-xs font-bold text-[var(--brand-subuh)]">
+                  <ImagePlus className="h-4 w-4 text-[var(--brand-primary)]" />
+                  Foto Utama Kabar Wakaf
+                </label>
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[var(--brand-primary)] px-3 py-1.5 text-xs font-bold text-white transition hover:bg-[var(--brand-primary-dark)]">
+                  <Upload className="h-3.5 w-3.5" />
+                  {uploadingPhoto ? "Mengunggah..." : "Unggah Foto (JPG/PNG/WebP)"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    disabled={uploadingPhoto}
+                    onChange={handlePhotoUpload}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <input
+                type="url"
+                value={coverImageUrl}
+                onChange={(e) => setCoverImageUrl(e.target.value)}
+                placeholder="Atau tempel URL foto (https://...) — maksimal 5 MB untuk unggahan"
+                className="min-h-9 w-full rounded-xl border border-[var(--border-subtle)] bg-white px-3 py-1.5 text-xs"
+              />
+
+              {coverImageUrl ? (
+                <div className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-white">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverImageUrl}
+                    alt="Pratinjau foto artikel"
+                    className="h-44 w-full object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setCoverImageUrl("")}
+                    className="absolute right-2 top-2 inline-flex cursor-pointer items-center gap-1 rounded-lg bg-black/70 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-black/85"
+                  >
+                    <X className="h-3 w-3" /> Hapus Foto
+                  </button>
+                </div>
+              ) : null}
+            </div>
+
             <div>
               <label htmlFor="art-excerpt" className="block text-xs font-semibold">
                 Ringkasan (Meta Description &amp; Pratinjau WhatsApp)
@@ -278,16 +366,26 @@ export function ArticleManager({ initialArticles }: ArticleManagerProps) {
               Pratinjau Kartu Share WhatsApp
             </p>
             <div className="rounded-xl border border-[#D9FDD3] bg-[#E7FFDB] p-3 text-xs text-[#111B21]">
-              <div className="rounded-lg border-l-4 border-[var(--brand-primary)] bg-white/80 p-3">
-                <p className="font-bold text-[var(--brand-subuh)]">
-                  {title || "Judul Kabar Wakaf Anda"} | Wakaf Subuh
-                </p>
-                <p className="mt-1 line-clamp-3 text-[var(--text-muted)]">
-                  {excerpt || "Ringkasan berita penyaluran wakaf akan tampil di sini saat dibagikan ke WhatsApp."}
-                </p>
-                <p className="mt-1.5 font-mono text-xs text-[var(--brand-primary)]">
-                  wakafsubuh.com/kabar/{slug || "judul-artikel"}
-                </p>
+              <div className="overflow-hidden rounded-lg border-l-4 border-[var(--brand-primary)] bg-white/80">
+                {coverImageUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={coverImageUrl}
+                    alt="Pratinjau WhatsApp"
+                    className="h-36 w-full object-cover"
+                  />
+                ) : null}
+                <div className="p-3">
+                  <p className="font-bold text-[var(--brand-subuh)]">
+                    {title || "Judul Kabar Wakaf Anda"} | Wakaf Subuh
+                  </p>
+                  <p className="mt-1 line-clamp-3 text-[var(--text-muted)]">
+                    {excerpt || "Ringkasan berita penyaluran wakaf akan tampil di sini saat dibagikan ke WhatsApp."}
+                  </p>
+                  <p className="mt-1.5 font-mono text-xs text-[var(--brand-primary)]">
+                    wakafsubuh.com/kabar/{slug || "judul-artikel"}
+                  </p>
+                </div>
               </div>
             </div>
           </div>
@@ -306,32 +404,42 @@ export function ArticleManager({ initialArticles }: ArticleManagerProps) {
               key={article.id}
               className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between"
             >
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span
-                    className={`rounded-full px-2 py-0.5 font-bold uppercase ${
-                      article.status === "published"
-                        ? "bg-emerald-50 text-emerald-700"
-                        : "bg-amber-50 text-amber-700"
-                    }`}
-                  >
-                    {article.status}
-                  </span>
-                  <span className="font-semibold text-[var(--brand-primary)]">
-                    {article.category}
-                  </span>
-                  {article.published_at ? (
-                    <span className="text-[var(--text-muted)]">
-                      • {formatDateId(article.published_at)}
+              <div className="flex items-start gap-4">
+                {article.cover_image_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={article.cover_image_url}
+                    alt={article.title}
+                    className="h-16 w-24 shrink-0 rounded-xl border border-[var(--border-subtle)] object-cover"
+                  />
+                ) : null}
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs">
+                    <span
+                      className={`rounded-full px-2 py-0.5 font-bold uppercase ${
+                        article.status === "published"
+                          ? "bg-emerald-50 text-emerald-700"
+                          : "bg-amber-50 text-amber-700"
+                      }`}
+                    >
+                      {article.status}
                     </span>
-                  ) : null}
+                    <span className="font-semibold text-[var(--brand-primary)]">
+                      {article.category}
+                    </span>
+                    {article.published_at ? (
+                      <span className="text-[var(--text-muted)]">
+                        • {formatDateId(article.published_at)}
+                      </span>
+                    ) : null}
+                  </div>
+                  <h3 className="text-base font-bold text-[var(--brand-subuh)]">
+                    {article.title}
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    {article.excerpt}
+                  </p>
                 </div>
-                <h3 className="text-base font-bold text-[var(--brand-subuh)]">
-                  {article.title}
-                </h3>
-                <p className="text-xs text-[var(--text-muted)]">
-                  {article.excerpt}
-                </p>
               </div>
 
               <div className="flex shrink-0 gap-2">

@@ -35,6 +35,16 @@ export const adminArticleSchema = z.object({
   title: z.string().trim().min(5, "Judul minimal 5 karakter").max(180),
   excerpt: z.string().trim().min(10, "Ringkasan minimal 10 karakter").max(400),
   content_md: z.string().trim().min(20, "Konten artikel minimal 20 karakter"),
+  cover_image_url: z
+    .string()
+    .trim()
+    .refine(
+      (val) => val === "" || /^https?:\/\/.+/i.test(val),
+      "URL foto harus diawali http:// atau https://",
+    )
+    .nullable()
+    .optional()
+    .transform((val) => (val && val.length > 0 ? val : null)),
   category: z.string().trim().min(2).max(60).default("Penyaluran"),
   status: z.enum(["draft", "published"]).default("draft"),
 });

@@ -18,6 +18,21 @@ export async function generateMetadata({
   return {
     title: article.title,
     description: article.excerpt,
+    ...(article.cover_image_url
+      ? {
+          openGraph: {
+            title: article.title,
+            description: article.excerpt,
+            images: [{ url: article.cover_image_url, alt: article.title }],
+          },
+          twitter: {
+            card: "summary_large_image",
+            title: article.title,
+            description: article.excerpt,
+            images: [article.cover_image_url],
+          },
+        }
+      : {}),
   };
 }
 
@@ -51,6 +66,17 @@ export default async function KabarDetailPage({ params }: ArticlePageProps) {
           {article.title}
         </h1>
       </div>
+
+      {article.cover_image_url ? (
+        <div className="overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white shadow-sm">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={article.cover_image_url}
+            alt={article.title}
+            className="max-h-[460px] w-full object-cover"
+          />
+        </div>
+      ) : null}
 
       <div className="space-y-4 whitespace-pre-line text-base leading-relaxed text-[var(--text-primary)]">
         {article.content_md}

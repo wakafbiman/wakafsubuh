@@ -34,33 +34,47 @@ export default async function KabarListPage() {
           {articles.map((article) => (
             <article
               key={article.id}
-              className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-white p-6 shadow-sm transition hover:border-[var(--brand-primary)]/40"
+              className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-white shadow-sm transition hover:border-[var(--brand-primary)]/40"
             >
               <div>
-                <div className="flex items-center justify-between gap-2 text-xs">
-                  <span className="rounded-md bg-[var(--brand-primary-soft)] px-2.5 py-0.5 font-bold text-[var(--brand-primary)]">
-                    {article.category}
-                  </span>
-                  {article.published_at ? (
-                    <span className="text-[var(--text-muted)]">
-                      {formatDateId(article.published_at)}
+                {article.cover_image_url ? (
+                  <Link href={`/kabar/${article.slug}`} className="block overflow-hidden">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={article.cover_image_url}
+                      alt={article.title}
+                      className="h-48 w-full object-cover transition duration-300 hover:scale-105"
+                    />
+                  </Link>
+                ) : null}
+                <div className="p-6 pb-0">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="rounded-md bg-[var(--brand-primary-soft)] px-2.5 py-0.5 font-bold text-[var(--brand-primary)]">
+                      {article.category}
                     </span>
-                  ) : null}
+                    {article.published_at ? (
+                      <span className="text-[var(--text-muted)]">
+                        {formatDateId(article.published_at)}
+                      </span>
+                    ) : null}
+                  </div>
+                  <h2 className="mt-3 text-lg font-extrabold leading-snug text-[var(--brand-subuh)]">
+                    {article.title}
+                  </h2>
+                  <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
+                    {article.excerpt}
+                  </p>
                 </div>
-                <h2 className="mt-3 text-lg font-extrabold leading-snug text-[var(--brand-subuh)]">
-                  {article.title}
-                </h2>
-                <p className="mt-2 text-sm leading-relaxed text-[var(--text-muted)]">
-                  {article.excerpt}
-                </p>
               </div>
-              <Link
-                href={`/kabar/${article.slug}`}
-                className="mt-5 inline-flex items-center gap-1 text-sm font-bold text-[var(--brand-primary)] hover:underline"
-              >
-                Baca Selengkapnya
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
+              <div className="p-6 pt-5">
+                <Link
+                  href={`/kabar/${article.slug}`}
+                  className="inline-flex items-center gap-1 text-sm font-bold text-[var(--brand-primary)] hover:underline"
+                >
+                  Baca Selengkapnya
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                </Link>
+              </div>
             </article>
           ))}
         </div>
