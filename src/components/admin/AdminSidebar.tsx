@@ -11,9 +11,9 @@ import {
   Menu,
   Newspaper,
   ReceiptText,
-  Sunrise,
   X,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -58,8 +58,14 @@ export function AdminSidebar({ session, supabaseReady }: AdminSidebarProps) {
   const navContent = (
     <>
       <div className="flex items-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-subuh)] text-[#F6C27F]">
-          <Sunrise className="h-5 w-5" aria-hidden="true" />
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-1 shadow-sm">
+          <Image
+            src="/logo.png"
+            alt="Logo Wakaf Subuh"
+            width={32}
+            height={32}
+            className="h-8 w-8 object-contain"
+          />
         </span>
         <div>
           <p className="text-sm font-extrabold text-[var(--brand-subuh)]">

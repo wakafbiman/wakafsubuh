@@ -17,7 +17,7 @@ export default async function PengingatSubuhPage() {
       <section className="dawn-hero text-white">
         <div className="mx-auto max-w-5xl px-4 py-12">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-xs font-semibold text-[#F6E3C5]">
-            <Clock className="h-3.5 w-3.5 text-[#F6C27F]" aria-hidden="true" />
+            <Clock className="h-3.5 w-3.5 text-[#F9B715]" aria-hidden="true" />
             Rutin Setiap 04:30 WIB
           </span>
           <h1 className="mt-3 text-3xl font-extrabold sm:text-4xl">

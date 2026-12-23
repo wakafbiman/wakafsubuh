@@ -1,21 +1,24 @@
 @import "tailwindcss";
 
 /*
- * Wakaf Subuh — "Cahaya Fajar" Design Tokens (Phase 2 Approved)
+ * Wakaf Subuh — Brand Palette Derived from Official Logo
+ * Forest Leaf (#30582B) • Deep Subuh Forest (#1C371A) • Olive Leaf (#AFA93B) • Sun Gold (#F9B715)
  */
 :root {
-  --brand-subuh: #0b2e33;
-  --brand-primary: #0d6e6e;
-  --brand-primary-dark: #095555;
-  --brand-primary-soft: #eaf6f5;
-  --brand-dawn: #d9822b;
-  --brand-dawn-hover: #b86a1e;
-  --brand-dawn-soft: #fdf3e7;
-  --surface-bg: #faf9f6;
+  --brand-subuh: #1c371a;
+  --brand-primary: #30582b;
+  --brand-primary-dark: #244420;
+  --brand-primary-soft: #edf4ec;
+  --brand-olive: #afa93b;
+  --brand-sun: #f9b715;
+  --brand-dawn: #d4920a;
+  --brand-dawn-hover: #b67b06;
+  --brand-dawn-soft: #fef8e7;
+  --surface-bg: #faf9f5;
   --surface-card: #ffffff;
-  --text-primary: #102327;
-  --text-muted: #52656a;
-  --border-subtle: #e2e8e8;
+  --text-primary: #162416;
+  --text-muted: #526052;
+  --border-subtle: #e3e6de;
 }
 
 @theme inline {
@@ -33,16 +36,16 @@ html {
 .dawn-hero {
   background:
     radial-gradient(
-      circle at 82% 96%,
-      rgba(217, 130, 43, 0.36) 0%,
-      rgba(13, 110, 110, 0.2) 42%,
+      circle at 82% 94%,
+      rgba(249, 183, 21, 0.30) 0%,
+      rgba(175, 169, 59, 0.22) 40%,
       transparent 72%
     ),
-    linear-gradient(135deg, #071f23 0%, #0b2e33 52%, #114b50 100%);
+    linear-gradient(135deg, #122611 0%, #1c371a 52%, #30582b 100%);
 }
 
 .dawn-banner {
-  background: linear-gradient(120deg, #fdf3e7 0%, #fff9f0 55%, #eaf6f5 100%);
+  background: linear-gradient(120deg, #fef8e7 0%, #faf9f5 55%, #edf4ec 100%);
 }
 
 @media print {

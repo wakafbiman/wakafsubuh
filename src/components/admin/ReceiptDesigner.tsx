@@ -36,9 +36,9 @@ interface ReceiptDesignerProps {
 }
 
 const COLOR_PRESETS = [
-  { name: "Cahaya Fajar (Default)", primary: "#0B2E33", accent: "#D9822B" },
-  { name: "Fajar Teal", primary: "#0D6E6E", accent: "#D9822B" },
-  { name: "Zamrud Klasik", primary: "#14532D", accent: "#B45309" },
+  { name: "Subuh Forest (Logo)", primary: "#1C371A", accent: "#D4920A" },
+  { name: "Hijau Daun Logo", primary: "#30582B", accent: "#AFA93B" },
+  { name: "Cahaya Fajar Klasik", primary: "#0B2E33", accent: "#D9822B" },
   { name: "Biru Amanah", primary: "#0F2942", accent: "#0D9488" },
 ];
 

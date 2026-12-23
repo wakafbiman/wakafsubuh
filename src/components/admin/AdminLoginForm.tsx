@@ -1,6 +1,7 @@
 "use client";
 
-import { Lock, Sunrise } from "lucide-react";
+import { Lock } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
@@ -64,8 +65,15 @@ export function AdminLoginForm({
   return (
     <div className="w-full max-w-md space-y-6 rounded-3xl border border-[var(--border-subtle)] bg-white p-7 shadow-xl sm:p-8">
       <div className="space-y-2 text-center">
-        <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--brand-subuh)] text-[#F6C27F]">
-          <Sunrise className="h-6 w-6" aria-hidden="true" />
+        <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-2 shadow-sm">
+          <Image
+            src="/logo.png"
+            alt="Logo Wakaf Subuh"
+            width={40}
+            height={40}
+            priority
+            className="h-10 w-10 object-contain"
+          />
         </span>
         <h1 className="text-2xl font-extrabold text-[var(--brand-subuh)]">
           Login Admin Wakaf Subuh

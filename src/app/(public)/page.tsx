@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { DonationForm } from "@/components/DonationForm";
 import { ProgramCatalog } from "@/components/ProgramCatalog";
@@ -40,14 +41,26 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       <section className="dawn-hero text-white">
         <div className="mx-auto grid max-w-6xl items-start gap-10 px-4 py-12 lg:grid-cols-12 lg:py-16">
           <div className="space-y-6 lg:col-span-6 lg:pt-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#F6E3C5]">
-              <ShieldCheck className="h-4 w-4 text-[#F6C27F]" aria-hidden="true" />
-              {SITE_CONFIG.organization.bwiRegistrationNote}
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[var(--surface-bg)] p-2 shadow-md ring-2 ring-[#F9B715]/40">
+                <Image
+                  src="/logo.png"
+                  alt="Logo Wakaf Subuh BIMAN"
+                  width={44}
+                  height={44}
+                  priority
+                  className="h-11 w-11 object-contain"
+                />
+              </div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-[#FEF3C7]">
+                <ShieldCheck className="h-4 w-4 text-[#F9B715]" aria-hidden="true" />
+                {SITE_CONFIG.organization.bwiRegistrationNote}
+              </div>
             </div>
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight sm:text-4xl lg:text-5xl">
               Awali Pagi dengan Keberkahan{" "}
-              <span className="text-[#F6C27F]">Wakaf Subuh</span>
+              <span className="text-[#F9B715]">Wakaf Subuh</span>
             </h1>
 
             <p className="max-w-xl text-base leading-relaxed text-white/85">
@@ -61,7 +74,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 <p className="text-xs font-medium text-white/75">
                   Total Wakaf Terkumpul
                 </p>
-                <p className="tabular-nums mt-1 text-2xl font-extrabold text-[#F6C27F] sm:text-3xl">
+                <p className="tabular-nums mt-1 text-2xl font-extrabold text-[#F9B715] sm:text-3xl">
                   {formatRupiah(stats.total_collected)}
                 </p>
               </div>
@@ -81,14 +94,14 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 href="/pengingat-subuh"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20"
               >
-                <BellRing className="h-4 w-4 text-[#F6C27F]" aria-hidden="true" />
+                <BellRing className="h-4 w-4 text-[#F9B715]" aria-hidden="true" />
                 Aktifkan Pengingat Subuh (04:30 WIB)
               </Link>
               <Link
                 href="/laporan"
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:bg-white/10"
               >
-                <FileText className="h-4 w-4 text-[#F6C27F]" aria-hidden="true" />
+                <FileText className="h-4 w-4 text-[#F9B715]" aria-hidden="true" />
                 Laporan Tahunan 2025
               </Link>
             </div>

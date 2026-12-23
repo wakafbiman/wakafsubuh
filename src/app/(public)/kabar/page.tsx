@@ -17,7 +17,7 @@ export default async function KabarListPage() {
     <div>
       <section className="dawn-hero text-white">
         <div className="mx-auto max-w-6xl px-4 py-12">
-          <p className="text-xs font-bold uppercase tracking-wider text-[#F6C27F]">
+          <p className="text-xs font-bold uppercase tracking-wider text-[#F9B715]">
             Transparansi Penyaluran
           </p>
           <h1 className="mt-2 text-3xl font-extrabold sm:text-4xl">

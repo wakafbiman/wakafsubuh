@@ -1,6 +1,7 @@
 "use client";
 
-import { Menu, Sunrise, X } from "lucide-react";
+import { Menu, X } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -17,8 +18,15 @@ export function SiteHeader() {
           href="/"
           className="flex items-center gap-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-primary)] rounded-lg"
         >
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--brand-subuh)] text-[#F6C27F] shadow-sm">
-            <Sunrise className="h-5 w-5" aria-hidden="true" />
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--surface-bg)] p-1 shadow-sm">
+            <Image
+              src="/logo.png"
+              alt="Logo Wakaf Subuh"
+              width={32}
+              height={32}
+              priority
+              className="h-8 w-8 object-contain"
+            />
           </span>
           <span className="flex flex-col">
             <span className="text-base font-extrabold leading-tight tracking-tight text-[var(--brand-subuh)]">

@@ -56,9 +56,9 @@ export const DEFAULT_RECEIPT_SETTINGS: ReceiptSettings = {
   email_subject: "Bukti Wakaf {{amount}} — {{program_title}} ({{order_id}})",
   email_header_title: "Bukti Penerimaan Wakaf",
   email_header_subtitle: "Nazhir Wakaf Yayasan BIMAN",
-  email_logo_url: null,
-  email_primary_color: "#0B2E33",
-  email_accent_color: "#D9822B",
+  email_logo_url: `${SITE_CONFIG.url}/logo.png`,
+  email_primary_color: "#1C371A",
+  email_accent_color: "#D4920A",
   email_greeting: "Jazakallahu Khairan, {{donor_name}}",
   email_body_intro:
     "Alhamdulillah, wakaf Anda telah kami terima dengan amanah melalui {{org_name}}. Berikut adalah ringkasan bukti transaksi wakaf Anda:",
@@ -166,8 +166,8 @@ export function renderEmailReceiptHtml(
   settings: ReceiptSettings,
   data: ReceiptRenderData,
 ): string {
-  const primary = sanitizeHexColor(settings.email_primary_color, "#0B2E33");
-  const accent = sanitizeHexColor(settings.email_accent_color, "#D9822B");
+  const primary = sanitizeHexColor(settings.email_primary_color, "#1C371A");
+  const accent = sanitizeHexColor(settings.email_accent_color, "#D4920A");
   const receiptUrl = `${SITE_CONFIG.url}/wakaf/status/${encodeURIComponent(data.orderId)}`;
   const formattedAmount = formatRupiah(data.amount);
   const paidAtWib = formatDateTimeWib(data.paidAt);
@@ -226,7 +226,7 @@ export function renderEmailReceiptHtml(
           <tr>
             <td style="background-color:${primary};padding:28px 28px 24px;text-align:center;">
               ${logoBlock}
-              <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#F6C27F;">${headerSubtitle}</p>
+              <p style="margin:0;font-size:11px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#F9B715;">${headerSubtitle}</p>
               <h1 style="margin:8px 0 0;font-size:22px;font-weight:800;color:#FFFFFF;line-height:1.3;">${headerTitle}</h1>
               <div style="margin:14px auto 0;display:inline-block;background-color:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.2);border-radius:999px;padding:4px 14px;font-size:11px;font-weight:700;color:#A7F3D0;">
                 ✓ PEMBAYARAN TERVERIFIKASI
@@ -242,7 +242,7 @@ export function renderEmailReceiptHtml(
 
               <!-- Amount Highlight -->
               <div style="background-color:#EAF6F5;border:1px solid #CBE7E5;border-radius:12px;padding:18px 20px;text-align:center;margin-bottom:20px;">
-                <p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#0D6E6E;">Nominal Wakaf Diterima</p>
+                <p style="margin:0;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:#30582B;">Nominal Wakaf Diterima</p>
                 <p style="margin:6px 0 0;font-size:28px;font-weight:800;color:${primary};">${escapeHtml(formattedAmount)}</p>
               </div>
 
@@ -258,7 +258,7 @@ export function renderEmailReceiptHtml(
                 </tr>
                 <tr>
                   <td style="padding:10px 0;border-bottom:1px solid #E2E8E8;color:#52656A;">Program Wakaf</td>
-                  <td style="padding:10px 0;border-bottom:1px solid #E2E8E8;text-align:right;font-weight:700;color:#0D6E6E;">${escapeHtml(data.programTitle)}</td>
+                  <td style="padding:10px 0;border-bottom:1px solid #E2E8E8;text-align:right;font-weight:700;color:#30582B;">${escapeHtml(data.programTitle)}</td>
                 </tr>
                 <tr>
                   <td style="padding:10px 0;border-bottom:1px solid #E2E8E8;color:#52656A;">Metode Pembayaran</td>
