@@ -14,6 +14,7 @@ export interface AdminDonationRow {
   amount: number;
   status: string;
   payment_type: string | null;
+  referral_code?: string | null;
   paid_at: string | null;
   created_at: string;
   program_slug: string;
@@ -207,11 +208,18 @@ export function DonationsLedger({
                   </td>
                   <td className="px-4 py-3.5 align-top">
                     <div className="font-medium">{row.program_title}</div>
-                    {row.payment_type ? (
-                      <div className="text-xs uppercase text-[var(--text-muted)]">
-                        {row.payment_type}
-                      </div>
-                    ) : null}
+                    <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
+                      {row.payment_type ? (
+                        <span className="text-xs uppercase text-[var(--text-muted)]">
+                          {row.payment_type}
+                        </span>
+                      ) : null}
+                      {row.referral_code ? (
+                        <span className="rounded bg-[var(--brand-primary-soft)] px-1.5 py-0.5 font-mono text-[10px] font-bold text-[var(--brand-primary)]">
+                          Ref: {row.referral_code}
+                        </span>
+                      ) : null}
+                    </div>
                   </td>
                   <td className="tabular-nums px-4 py-3.5 text-right align-top font-bold text-[var(--brand-primary)]">
                     {formatRupiah(row.amount)}

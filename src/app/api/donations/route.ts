@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getRecentPublicDonations, getWakafStats } from "@/lib/data";
 import { createMidtransSnapTransaction, generateOrderId } from "@/lib/midtrans";
+import { normalizeReferralCode, REFERRAL_COOKIE_NAME } from "@/lib/referral";
 import { SITE_CONFIG } from "@/lib/site-config";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createDonationSchema } from "@/lib/validations";
@@ -81,6 +82,37 @@ export async function POST(request: NextRequest) {
   const orderId = generateOrderId();
   const finishUrl = `${SITE_CONFIG.url}/wakaf/status/${encodeURIComponent(orderId)}`;
 
+  // Resolve volunteer referral from form input or 7-day ws_ref cookie
+  const cookieRef = request.cookies.get(REFERRAL_COOKIE_NAME)?.value;
+  const candidateCode =
+    normalizeReferralCode(input.referralCode) ||
+    normalizeReferralCode(cookieRef);
+
+  let volunteerId: string | null = null;
+  let resolvedReferralCode: string | null = null;
+
+  if (candidateCode) {
+    const { data: volunteer } = await supabaseAdmin
+      .from("volunteers")
+      .select("id, code")
+      .eq("code", candidateCode)
+      .eq("is_active", true)
+      .maybeSingle();
+
+    if (volunteer) {
+      volunteerId = volunteer.id;
+      resolvedReferralCode = volunteer.code;
+    } else if (input.referralCode && !cookieRef) {
+      // Only show error when wakif manually typed a non-existent code (never break stale cookies)
+      return NextResponse.json(
+        {
+          error: `Kode relawan "${candidateCode}" tidak ditemukan atau sudah tidak aktif. Kosongkan jika tidak menggunakan kode relawan.`,
+        },
+        { status: 422 },
+      );
+    }
+  }
+
   const { error: insertError } = await supabaseAdmin.from("donations").insert({
     order_id: orderId,
     program_id: program.id,
@@ -91,6 +123,8 @@ export async function POST(request: NextRequest) {
     is_anonymous: input.isAnonymous,
     amount: input.amount,
     status: "pending",
+    volunteer_id: volunteerId,
+    referral_code: resolvedReferralCode,
   });
 
   if (insertError) {

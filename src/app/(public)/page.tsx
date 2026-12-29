@@ -18,20 +18,23 @@ import {
   getWakafStats,
 } from "@/lib/data";
 import { formatDateId, formatRupiah } from "@/lib/format";
+import { resolveActiveReferral } from "@/lib/referral.server";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 interface HomePageProps {
-  searchParams: Promise<{ program?: string; amount?: string }>;
+  searchParams: Promise<{ program?: string; amount?: string; ref?: string }>;
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
   const params = await searchParams;
-  const [programs, stats, recentDonations, articles] = await Promise.all([
-    getActivePrograms(),
-    getWakafStats(),
-    getRecentPublicDonations(6),
-    getPublishedArticles(3),
-  ]);
+  const [programs, stats, recentDonations, articles, referredVolunteer] =
+    await Promise.all([
+      getActivePrograms(),
+      getWakafStats(),
+      getRecentPublicDonations(6),
+      getPublishedArticles(3),
+      resolveActiveReferral(params.ref),
+    ]);
 
   const defaultAmount = params.amount ? Number(params.amount) : undefined;
 
@@ -112,6 +115,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               programs={programs}
               defaultProgramSlug={params.program}
               defaultAmount={defaultAmount}
+              referredVolunteer={referredVolunteer}
             />
           </div>
         </div>

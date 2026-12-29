@@ -11,6 +11,7 @@ import {
   Menu,
   Newspaper,
   ReceiptText,
+  Users,
   X,
 } from "lucide-react";
 import Image from "next/image";
@@ -23,6 +24,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 const ADMIN_NAV = [
   { href: "/admin", label: "Ringkasan", icon: LayoutDashboard, superadminOnly: false },
   { href: "/admin/donasi", label: "Transaksi Wakaf", icon: ReceiptText, superadminOnly: false },
+  { href: "/admin/relawan", label: "Relawan & Referral", icon: Users, superadminOnly: false },
   { href: "/admin/program", label: "Program Wakaf", icon: FolderHeart, superadminOnly: false },
   { href: "/admin/kabar", label: "Kabar Wakaf", icon: Newspaper, superadminOnly: false },
   { href: "/admin/laporan", label: "Laporan PDF", icon: FileText, superadminOnly: false },

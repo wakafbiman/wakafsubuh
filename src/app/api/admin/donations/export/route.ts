@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
   let query = supabase
     .from("donations")
     .select(
-      "order_id, donor_name, donor_email, donor_phone, is_anonymous, amount, status, payment_type, paid_at, created_at, programs(slug, title)",
+      "order_id, donor_name, donor_email, donor_phone, is_anonymous, amount, status, payment_type, referral_code, paid_at, created_at, programs(slug, title)",
     )
     .order("created_at", { ascending: false })
     .limit(5000);
@@ -57,6 +57,7 @@ export async function GET(request: NextRequest) {
     "Program",
     "Nominal (IDR)",
     "Metode Pembayaran",
+    "Kode Relawan",
     "Nama Wakif",
     "Anonim",
     "Email",
@@ -76,6 +77,7 @@ export async function GET(request: NextRequest) {
         programTitle,
         row.amount,
         row.payment_type ?? "",
+        row.referral_code ?? "",
         row.donor_name,
         row.is_anonymous ? "Ya" : "Tidak",
         row.donor_email,

@@ -1,10 +1,11 @@
 "use client";
 
-import { Lock, ShieldCheck } from "lucide-react";
+import { Lock, ShieldCheck, UserCheck } from "lucide-react";
 import Script from "next/script";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { formatRupiah } from "@/lib/format";
+import { type ActiveReferralInfo, normalizeReferralCode } from "@/lib/referral";
 import { SITE_CONFIG } from "@/lib/site-config";
 import type { Program } from "@/lib/types";
 
@@ -28,6 +29,7 @@ interface DonationFormProps {
   programs: Program[];
   defaultProgramSlug?: string;
   defaultAmount?: number;
+  referredVolunteer?: ActiveReferralInfo | null;
 }
 
 const SNAP_SCRIPT_URL =
@@ -39,6 +41,7 @@ export function DonationForm({
   programs,
   defaultProgramSlug,
   defaultAmount,
+  referredVolunteer = null,
 }: DonationFormProps) {
   const router = useRouter();
   const initialSlug =
@@ -57,6 +60,7 @@ export function DonationForm({
   );
   const [isAnonymous, setIsAnonymous] = useState(false);
   const [donorPrayer, setDonorPrayer] = useState("");
+  const [manualReferralCode, setManualReferralCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -93,6 +97,9 @@ export function DonationForm({
           amount: Math.round(numericAmount),
           isAnonymous,
           donorPrayer,
+          referralCode: referredVolunteer
+            ? referredVolunteer.code
+            : normalizeReferralCode(manualReferralCode),
         }),
       });
 
@@ -313,6 +320,45 @@ export function DonationForm({
             />
             Sembunyikan nama saya di daftar publik (tampilkan sebagai &ldquo;Hamba Allah&rdquo;)
           </label>
+
+          {/* Volunteer Referral Attribution (Option A: locked when from link/cookie, optional manual input otherwise) */}
+          {referredVolunteer ? (
+            <div className="flex items-center gap-2.5 rounded-xl border border-[var(--brand-primary)]/25 bg-[var(--brand-primary-soft)] px-3.5 py-2.5 text-xs">
+              <UserCheck className="h-4 w-4 shrink-0 text-[var(--brand-primary)]" aria-hidden="true" />
+              <div className="min-w-0">
+                <p className="font-bold text-[var(--brand-subuh)]">
+                  Didampingi Relawan: {referredVolunteer.fullName}
+                </p>
+                <p className="text-[11px] text-[var(--text-muted)]">
+                  Kode Referral:{" "}
+                  <span className="font-mono font-bold text-[var(--brand-primary)]">
+                    {referredVolunteer.code}
+                  </span>{" "}
+                  • Tim {referredVolunteer.teamName}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <div>
+              <label
+                htmlFor="wakaf-referral"
+                className="block text-xs font-semibold text-[var(--text-primary)]"
+              >
+                Kode Relawan / Duta Wakaf (Opsional)
+              </label>
+              <input
+                id="wakaf-referral"
+                type="text"
+                maxLength={32}
+                value={manualReferralCode}
+                onChange={(e) =>
+                  setManualReferralCode(e.target.value.toUpperCase())
+                }
+                placeholder="Contoh: WSC001-101"
+                className="mt-1 min-h-11 w-full rounded-xl border border-[var(--border-subtle)] px-3.5 py-2 font-mono text-xs uppercase focus:border-[var(--brand-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-primary)]/20"
+              />
+            </div>
+          )}
         </div>
 
         {/* Ikrar Wakaf Uang Note */}

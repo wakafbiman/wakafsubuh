@@ -32,6 +32,12 @@ export const createDonationSchema = z.object({
     .max(300, "Doa maksimal 300 karakter")
     .optional()
     .default(""),
+  referralCode: z
+    .string()
+    .trim()
+    .max(32, "Kode relawan terlalu panjang")
+    .optional()
+    .default(""),
 });
 
 export type CreateDonationInput = z.infer<typeof createDonationSchema>;

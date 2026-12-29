@@ -108,3 +108,48 @@ export const adminTestReceiptSchema = z.object({
   target: z.string().trim().min(3, "Tujuan pengiriman wajib diisi").max(160),
   settings: adminReceiptSettingsSchema.optional(),
 });
+
+export const adminVolunteerSchema = z.object({
+  id: z.string().uuid().optional(),
+  code: z
+    .string()
+    .trim()
+    .max(32)
+    .optional()
+    .transform((v) => (v ? v.toUpperCase().replace(/[^A-Z0-9-]/g, "") : "")),
+  full_name: z.string().trim().min(2, "Nama relawan minimal 2 karakter").max(120),
+  team_name: z
+    .string()
+    .trim()
+    .min(2, "Nama tim wajib diisi (contoh: C101)")
+    .max(40)
+    .transform((v) => v.toUpperCase().replace(/\s+/g, "")),
+  phone: z
+    .string()
+    .trim()
+    .max(24)
+    .nullable()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  email: z
+    .string()
+    .trim()
+    .max(120)
+    .nullable()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+  target_amount: z.coerce.number().int().min(0).optional().default(0),
+  is_active: z.boolean().optional().default(true),
+  notes: z
+    .string()
+    .trim()
+    .max(400)
+    .nullable()
+    .optional()
+    .transform((v) => (v && v.length > 0 ? v : null)),
+});
+
+export const adminBulkVolunteersSchema = z.object({
+  mode: z.literal("bulk"),
+  rows: z.array(adminVolunteerSchema).min(1, "Minimal 1 baris relawan").max(1000),
+});

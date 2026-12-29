@@ -1,10 +1,29 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {
+  normalizeReferralCode,
+  REFERRAL_COOKIE_MAX_AGE,
+  REFERRAL_COOKIE_NAME,
+} from "@/lib/referral";
 
 export async function middleware(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, searchParams } = request.nextUrl;
 
   if (!pathname.startsWith("/admin")) {
+    const rawRef = searchParams.get("ref");
+    if (rawRef) {
+      const code = normalizeReferralCode(rawRef);
+      if (code) {
+        const res = NextResponse.next();
+        res.cookies.set(REFERRAL_COOKIE_NAME, code, {
+          maxAge: REFERRAL_COOKIE_MAX_AGE,
+          path: "/",
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+        });
+        return res;
+      }
+    }
     return NextResponse.next();
   }
 
@@ -64,5 +83,12 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: [
+    "/admin/:path*",
+    "/",
+    "/program/:path*",
+    "/pengingat-subuh",
+    "/kabar/:path*",
+    "/laporan",
+  ],
 };

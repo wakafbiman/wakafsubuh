@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { DonationForm } from "@/components/DonationForm";
 import { getActivePrograms, getProgramBySlug } from "@/lib/data";
 import { calculateProgressPercent, formatRupiah } from "@/lib/format";
+import { resolveActiveReferral } from "@/lib/referral.server";
 import { SITE_CONFIG } from "@/lib/site-config";
 
 interface ProgramDetailProps {
   params: Promise<{ slug: string }>;
+  searchParams: Promise<{ ref?: string; amount?: string }>;
 }
 
 export async function generateMetadata({
@@ -23,11 +25,15 @@ export async function generateMetadata({
   };
 }
 
-export default async function ProgramDetailPage({ params }: ProgramDetailProps) {
-  const { slug } = await params;
-  const [program, programs] = await Promise.all([
+export default async function ProgramDetailPage({
+  params,
+  searchParams,
+}: ProgramDetailProps) {
+  const [{ slug }, query] = await Promise.all([params, searchParams]);
+  const [program, programs, referredVolunteer] = await Promise.all([
     getProgramBySlug(slug),
     getActivePrograms(),
+    resolveActiveReferral(query.ref),
   ]);
 
   if (!program) notFound();
@@ -148,7 +154,12 @@ export default async function ProgramDetailPage({ params }: ProgramDetailProps) 
         </div>
 
         <div className="lg:col-span-5">
-          <DonationForm programs={programs} defaultProgramSlug={program.slug} />
+          <DonationForm
+            programs={programs}
+            defaultProgramSlug={program.slug}
+            defaultAmount={query.amount ? Number(query.amount) : undefined}
+            referredVolunteer={referredVolunteer}
+          />
         </div>
       </div>
     </div>

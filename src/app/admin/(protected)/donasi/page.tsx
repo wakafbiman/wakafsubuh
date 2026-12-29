@@ -21,7 +21,7 @@ export default async function AdminDonasiPage() {
     const { data } = await supabase
       .from("donations")
       .select(
-        "id, order_id, donor_name, donor_email, donor_phone, is_anonymous, amount, status, payment_type, paid_at, created_at, programs(slug, title)",
+        "id, order_id, donor_name, donor_email, donor_phone, is_anonymous, amount, status, payment_type, referral_code, paid_at, created_at, programs(slug, title)",
       )
       .order("created_at", { ascending: false })
       .limit(500);
@@ -39,6 +39,7 @@ export default async function AdminDonasiPage() {
         amount: Number(row.amount),
         status: row.status,
         payment_type: row.payment_type,
+        referral_code: row.referral_code ?? null,
         paid_at: row.paid_at,
         created_at: row.created_at,
         program_slug: p?.slug ?? "",
