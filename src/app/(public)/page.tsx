@@ -241,34 +241,45 @@ export default async function HomePage({ searchParams }: HomePageProps) {
             </span>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {recentDonations.map((item) => (
-              <article
-                key={item.id}
-                className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-sm"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-sm font-bold text-[var(--brand-subuh)]">
-                      {item.display_name}
-                    </p>
-                    <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)]">
-                      {item.program_title}
+          {recentDonations.length === 0 ? (
+            <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-8 text-center shadow-sm">
+              <p className="text-sm font-bold text-[var(--brand-subuh)]">
+                Jadilah wakif pertama yang mengawali kebaikan hari ini.
+              </p>
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Setiap transaksi wakaf yang terverifikasi Midtrans akan tampil otomatis di sini secara amanah.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {recentDonations.map((item) => (
+                <article
+                  key={item.id}
+                  className="flex flex-col justify-between rounded-2xl border border-[var(--border-subtle)] bg-white p-5 shadow-sm"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-[var(--brand-subuh)]">
+                        {item.display_name}
+                      </p>
+                      <p className="mt-0.5 text-xs font-medium text-[var(--text-muted)]">
+                        {item.program_title}
+                      </p>
+                    </div>
+                    <p className="tabular-nums rounded-lg bg-[var(--brand-primary-soft)] px-2.5 py-1 text-xs font-extrabold text-[var(--brand-primary)]">
+                      {formatRupiah(item.amount)}
                     </p>
                   </div>
-                  <p className="tabular-nums rounded-lg bg-[var(--brand-primary-soft)] px-2.5 py-1 text-xs font-extrabold text-[var(--brand-primary)]">
-                    {formatRupiah(item.amount)}
-                  </p>
-                </div>
 
-                {item.donor_prayer ? (
-                  <p className="mt-3 border-t border-[var(--border-subtle)] pt-3 text-xs italic leading-relaxed text-[var(--text-muted)]">
-                    &ldquo;{item.donor_prayer}&rdquo;
-                  </p>
-                ) : null}
-              </article>
-            ))}
-          </div>
+                  {item.donor_prayer ? (
+                    <p className="mt-3 border-t border-[var(--border-subtle)] pt-3 text-xs italic leading-relaxed text-[var(--text-muted)]">
+                      &ldquo;{item.donor_prayer}&rdquo;
+                    </p>
+                  ) : null}
+                </article>
+              ))}
+            </div>
+          )}
         </section>
 
         {/* 6. KABAR WAKAF TERKINI */}

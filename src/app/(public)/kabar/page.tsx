@@ -30,6 +30,16 @@ export default async function KabarListPage() {
       </section>
 
       <div className="mx-auto max-w-6xl px-4 py-12">
+        {articles.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-10 text-center shadow-sm">
+            <p className="text-base font-bold text-[var(--brand-subuh)]">
+              Belum ada Kabar Wakaf yang dipublikasikan.
+            </p>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              Dokumentasi penyaluran wakaf terbaru akan tampil otomatis setelah dipublikasikan oleh tim Nazhir.
+            </p>
+          </div>
+        ) : (
         <div className="grid gap-6 md:grid-cols-3">
           {articles.map((article) => (
             <article
@@ -78,6 +88,7 @@ export default async function KabarListPage() {
             </article>
           ))}
         </div>
+        )}
       </div>
     </div>
   );

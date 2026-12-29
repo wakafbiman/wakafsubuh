@@ -315,7 +315,7 @@ const fetchRecentDonationsCached = unstable_cache(
       .select("id, display_name, program_slug, program_title, amount, donor_prayer, paid_at")
       .limit(limit);
 
-    if (error || !data || data.length === 0) return FALLBACK_DONATIONS.slice(0, limit);
+    if (error || !data) return [];
     return data as PublicDonation[];
   },
   ["public-recent-donations"],
@@ -338,7 +338,7 @@ const fetchPublishedArticlesCached = unstable_cache(
       .order("published_at", { ascending: false })
       .limit(limit);
 
-    if (error || !data || data.length === 0) return FALLBACK_ARTICLES.slice(0, limit);
+    if (error || !data) return [];
     return data as Article[];
   },
   ["public-published-articles"],
@@ -352,16 +352,16 @@ export async function getPublishedArticles(limit = 12): Promise<Article[]> {
 const fetchArticleBySlugCached = unstable_cache(
   async (slug: string): Promise<Article | null> => {
     const supabase = createPublicSupabaseClient();
-    if (supabase) {
-      const { data } = await supabase
-        .from("articles")
-        .select("*")
-        .eq("slug", slug)
-        .eq("status", "published")
-        .maybeSingle();
-      if (data) return data as Article;
+    if (!supabase) {
+      return FALLBACK_ARTICLES.find((a) => a.slug === slug) ?? null;
     }
-    return FALLBACK_ARTICLES.find((a) => a.slug === slug) ?? null;
+    const { data } = await supabase
+      .from("articles")
+      .select("*")
+      .eq("slug", slug)
+      .eq("status", "published")
+      .maybeSingle();
+    return (data as Article) ?? null;
   },
   ["public-article-by-slug"],
   { revalidate: 60, tags: ["articles"] },
@@ -382,7 +382,7 @@ const fetchAnnualReportsCached = unstable_cache(
       .eq("is_published", true)
       .order("report_year", { ascending: false });
 
-    if (error || !data || data.length === 0) return FALLBACK_REPORTS;
+    if (error || !data) return [];
     return data as AnnualReport[];
   },
   ["public-annual-reports"],

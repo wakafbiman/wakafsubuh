@@ -39,8 +39,8 @@ export const adminArticleSchema = z.object({
     .string()
     .trim()
     .refine(
-      (val) => val === "" || /^https?:\/\/.+/i.test(val),
-      "URL foto harus diawali http:// atau https://",
+      (val) => val === "" || /^(\/|https?:\/\/).+/i.test(val),
+      "URL foto harus diawali / atau http:// atau https://",
     )
     .nullable()
     .optional()

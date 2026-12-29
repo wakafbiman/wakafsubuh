@@ -41,6 +41,16 @@ export default async function LaporanPage() {
           </div>
         </div>
 
+        {reports.length === 0 ? (
+          <div className="rounded-2xl border border-[var(--border-subtle)] bg-white p-10 text-center shadow-sm">
+            <p className="text-base font-bold text-[var(--brand-subuh)]">
+              Laporan tahunan sedang disiapkan.
+            </p>
+            <p className="mt-1 text-xs text-[var(--text-muted)]">
+              Laporan PDF akuntabilitas Nazhir akan tersedia untuk diunduh segera setelah dipublikasikan.
+            </p>
+          </div>
+        ) : (
         <div className="grid gap-6 md:grid-cols-2">
           {reports.map((report) => (
             <article
@@ -75,6 +85,7 @@ export default async function LaporanPage() {
             </article>
           ))}
         </div>
+        )}
       </div>
     </div>
   );
