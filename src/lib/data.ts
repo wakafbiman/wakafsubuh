@@ -1,5 +1,15 @@
-import { createSupabaseServerClient } from "./supabase/server";
+import { createClient } from "@supabase/supabase-js";
+import { unstable_cache } from "next/cache";
 import type { AnnualReport, Article, Program, PublicDonation, WakafStats } from "./types";
+
+function createPublicSupabaseClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !anonKey) return null;
+  return createClient(url, anonKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+}
 
 const FALLBACK_PROGRAMS: Program[] = [
   {
@@ -243,18 +253,26 @@ const FALLBACK_REPORTS: AnnualReport[] = [
   },
 ];
 
+const fetchActiveProgramsCached = unstable_cache(
+  async (): Promise<Program[]> => {
+    const supabase = createPublicSupabaseClient();
+    if (!supabase) return FALLBACK_PROGRAMS;
+
+    const { data, error } = await supabase
+      .from("programs")
+      .select("*")
+      .eq("is_active", true)
+      .order("sort_order", { ascending: true });
+
+    if (error || !data || data.length === 0) return FALLBACK_PROGRAMS;
+    return data as Program[];
+  },
+  ["public-active-programs"],
+  { revalidate: 60, tags: ["programs"] },
+);
+
 export async function getActivePrograms(): Promise<Program[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return FALLBACK_PROGRAMS;
-
-  const { data, error } = await supabase
-    .from("programs")
-    .select("*")
-    .eq("is_active", true)
-    .order("sort_order", { ascending: true });
-
-  if (error || !data || data.length === 0) return FALLBACK_PROGRAMS;
-  return data as Program[];
+  return fetchActiveProgramsCached();
 }
 
 export async function getProgramBySlug(slug: string): Promise<Program | null> {
@@ -262,75 +280,115 @@ export async function getProgramBySlug(slug: string): Promise<Program | null> {
   return programs.find((p) => p.slug === slug) ?? null;
 }
 
+const fetchWakafStatsCached = unstable_cache(
+  async (): Promise<WakafStats> => {
+    const supabase = createPublicSupabaseClient();
+    if (!supabase) {
+      return { total_collected: 294_797_525, total_donations: 1264 };
+    }
+
+    const { data, error } = await supabase
+      .from("public_wakaf_stats")
+      .select("total_collected, total_donations")
+      .single();
+
+    if (error || !data) {
+      return { total_collected: 294_797_525, total_donations: 1264 };
+    }
+    return data as WakafStats;
+  },
+  ["public-wakaf-stats"],
+  { revalidate: 60, tags: ["donations"] },
+);
+
 export async function getWakafStats(): Promise<WakafStats> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) {
-    return { total_collected: 294_797_525, total_donations: 1264 };
-  }
-
-  const { data, error } = await supabase
-    .from("public_wakaf_stats")
-    .select("total_collected, total_donations")
-    .single();
-
-  if (error || !data) {
-    return { total_collected: 294_797_525, total_donations: 1264 };
-  }
-  return data as WakafStats;
+  return fetchWakafStatsCached();
 }
+
+const fetchRecentDonationsCached = unstable_cache(
+  async (limit: number): Promise<PublicDonation[]> => {
+    const supabase = createPublicSupabaseClient();
+    if (!supabase) return FALLBACK_DONATIONS.slice(0, limit);
+
+    const { data, error } = await supabase
+      .from("public_recent_donations")
+      .select("id, display_name, program_slug, program_title, amount, donor_prayer, paid_at")
+      .limit(limit);
+
+    if (error || !data || data.length === 0) return FALLBACK_DONATIONS.slice(0, limit);
+    return data as PublicDonation[];
+  },
+  ["public-recent-donations"],
+  { revalidate: 60, tags: ["donations"] },
+);
 
 export async function getRecentPublicDonations(limit = 9): Promise<PublicDonation[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return FALLBACK_DONATIONS.slice(0, limit);
-
-  const { data, error } = await supabase
-    .from("public_recent_donations")
-    .select("id, display_name, program_slug, program_title, amount, donor_prayer, paid_at")
-    .limit(limit);
-
-  if (error || !data || data.length === 0) return FALLBACK_DONATIONS.slice(0, limit);
-  return data as PublicDonation[];
+  return fetchRecentDonationsCached(limit);
 }
 
-export async function getPublishedArticles(limit = 12): Promise<Article[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return FALLBACK_ARTICLES.slice(0, limit);
+const fetchPublishedArticlesCached = unstable_cache(
+  async (limit: number): Promise<Article[]> => {
+    const supabase = createPublicSupabaseClient();
+    if (!supabase) return FALLBACK_ARTICLES.slice(0, limit);
 
-  const { data, error } = await supabase
-    .from("articles")
-    .select("*")
-    .eq("status", "published")
-    .order("published_at", { ascending: false })
-    .limit(limit);
-
-  if (error || !data || data.length === 0) return FALLBACK_ARTICLES.slice(0, limit);
-  return data as Article[];
-}
-
-export async function getArticleBySlug(slug: string): Promise<Article | null> {
-  const supabase = await createSupabaseServerClient();
-  if (supabase) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("articles")
       .select("*")
-      .eq("slug", slug)
       .eq("status", "published")
-      .maybeSingle();
-    if (data) return data as Article;
-  }
-  return FALLBACK_ARTICLES.find((a) => a.slug === slug) ?? null;
+      .order("published_at", { ascending: false })
+      .limit(limit);
+
+    if (error || !data || data.length === 0) return FALLBACK_ARTICLES.slice(0, limit);
+    return data as Article[];
+  },
+  ["public-published-articles"],
+  { revalidate: 60, tags: ["articles"] },
+);
+
+export async function getPublishedArticles(limit = 12): Promise<Article[]> {
+  return fetchPublishedArticlesCached(limit);
 }
 
+const fetchArticleBySlugCached = unstable_cache(
+  async (slug: string): Promise<Article | null> => {
+    const supabase = createPublicSupabaseClient();
+    if (supabase) {
+      const { data } = await supabase
+        .from("articles")
+        .select("*")
+        .eq("slug", slug)
+        .eq("status", "published")
+        .maybeSingle();
+      if (data) return data as Article;
+    }
+    return FALLBACK_ARTICLES.find((a) => a.slug === slug) ?? null;
+  },
+  ["public-article-by-slug"],
+  { revalidate: 60, tags: ["articles"] },
+);
+
+export async function getArticleBySlug(slug: string): Promise<Article | null> {
+  return fetchArticleBySlugCached(slug);
+}
+
+const fetchAnnualReportsCached = unstable_cache(
+  async (): Promise<AnnualReport[]> => {
+    const supabase = createPublicSupabaseClient();
+    if (!supabase) return FALLBACK_REPORTS;
+
+    const { data, error } = await supabase
+      .from("annual_reports")
+      .select("*")
+      .eq("is_published", true)
+      .order("report_year", { ascending: false });
+
+    if (error || !data || data.length === 0) return FALLBACK_REPORTS;
+    return data as AnnualReport[];
+  },
+  ["public-annual-reports"],
+  { revalidate: 60, tags: ["reports"] },
+);
+
 export async function getAnnualReports(): Promise<AnnualReport[]> {
-  const supabase = await createSupabaseServerClient();
-  if (!supabase) return FALLBACK_REPORTS;
-
-  const { data, error } = await supabase
-    .from("annual_reports")
-    .select("*")
-    .eq("is_published", true)
-    .order("report_year", { ascending: false });
-
-  if (error || !data || data.length === 0) return FALLBACK_REPORTS;
-  return data as AnnualReport[];
+  return fetchAnnualReportsCached();
 }

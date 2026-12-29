@@ -1,3 +1,4 @@
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import {
   mapMidtransStatus,
@@ -103,6 +104,13 @@ export async function POST(request: NextRequest) {
         .update(receiptUpdate)
         .eq("id", donation.id);
     }
+  }
+
+  if (isNewlySettled) {
+    revalidateTag("donations");
+    revalidateTag("programs");
+    revalidatePath("/");
+    revalidatePath("/program");
   }
 
   return NextResponse.json({ ok: true, status: nextStatus });

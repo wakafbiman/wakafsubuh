@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-auth";
 import { adminArticleSchema } from "@/lib/admin-validations";
@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  revalidateTag("articles");
   revalidatePath("/");
   revalidatePath("/kabar");
   revalidatePath("/sitemap.xml");
@@ -90,6 +91,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  revalidateTag("articles");
   revalidatePath("/");
   revalidatePath("/kabar");
   revalidatePath(`/kabar/${data.slug}`);
@@ -117,6 +119,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  revalidateTag("articles");
   revalidatePath("/");
   revalidatePath("/kabar");
   revalidatePath("/sitemap.xml");

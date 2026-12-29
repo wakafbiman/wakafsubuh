@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-auth";
 import { adminProgramSchema } from "@/lib/admin-validations";
@@ -44,6 +44,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  revalidateTag("programs");
   revalidatePath("/");
   revalidatePath("/program");
   revalidatePath("/sitemap.xml");
@@ -90,6 +91,7 @@ export async function PATCH(request: NextRequest) {
     );
   }
 
+  revalidateTag("programs");
   revalidatePath("/");
   revalidatePath("/program");
   revalidatePath(`/program/${data.slug}`);

@@ -1,4 +1,4 @@
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin-auth";
 import { adminReportSchema } from "@/lib/admin-validations";
@@ -96,6 +96,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  revalidateTag("reports");
   revalidatePath("/laporan");
   return NextResponse.json({ ok: true, report: data }, { status: 201 });
 }
@@ -125,6 +126,7 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  revalidateTag("reports");
   revalidatePath("/laporan");
   return NextResponse.json({ ok: true, report: data });
 }
@@ -148,6 +150,7 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 400 });
   }
 
+  revalidateTag("reports");
   revalidatePath("/laporan");
   return NextResponse.json({ ok: true });
 }
