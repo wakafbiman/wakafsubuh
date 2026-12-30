@@ -25,6 +25,15 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid signature" }, { status: 403 });
   }
 
+  // Acknowledge Midtrans dashboard "Test Notification URL" probes with 200 OK
+  if (payload.order_id?.startsWith("payment_notif_test_")) {
+    return NextResponse.json({
+      ok: true,
+      test: true,
+      message: "Midtrans test notification received",
+    });
+  }
+
   const supabaseAdmin = createSupabaseAdminClient();
   if (!supabaseAdmin) {
     return NextResponse.json({ error: "Database unavailable" }, { status: 503 });
