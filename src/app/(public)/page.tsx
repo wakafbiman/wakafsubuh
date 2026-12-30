@@ -105,7 +105,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
                 className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold text-white/90 transition hover:bg-white/10"
               >
                 <FileText className="h-4 w-4 text-[#F9B715]" aria-hidden="true" />
-                Laporan Tahunan 2025
+                Laporan Tahunan
               </Link>
             </div>
           </div>

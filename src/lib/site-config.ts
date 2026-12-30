@@ -7,7 +7,7 @@ export const SITE_CONFIG = {
   organization: {
     legalName: "Nazhir Wakaf Yayasan BIMAN (BIMAN Foundation)",
     bwiRegistrationNote: "Terdaftar Resmi di Badan Wakaf Indonesia (BWI)",
-    bwiLicenseNumber: "No. SK BWI: [Isi Nomor SK Nazhir BWI]",
+    bwiLicenseNumber: "No. Registrasi BWI: 3.3.00223",
     address:
       "Wakaf Tower, Ruko Graha Depok Mas Blok A No. 17-18, Jl. Arif Rahman Hakim No. 3, Pancoran Mas, Kota Depok, Jawa Barat 16431",
     whatsappUrl: "https://wa.link/bnfz92",

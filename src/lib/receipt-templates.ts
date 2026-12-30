@@ -65,7 +65,7 @@ export const DEFAULT_RECEIPT_SETTINGS: ReceiptSettings = {
   email_closing_doa:
     "Semoga Allah SWT membalas kebaikan Anda, melapangkan rezeki, dan menjadikan wakaf ini sebagai pahala jariyah yang terus mengalir.",
   email_footer_note:
-    "Yayasan BIMAN (Nazhir Wakaf Terdaftar BWI) • Jl. Margonda Raya, Depok, Jawa Barat",
+    "Yayasan BIMAN (Nazhir Wakaf Terdaftar BWI No. 3.3.00223) • Jl. Margonda Raya, Depok, Jawa Barat",
   email_cta_label: "Lihat Bukti Wakaf & Aktifkan Pengingat Subuh",
   email_show_prayer: true,
   wa_enabled: false,

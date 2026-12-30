@@ -36,7 +36,7 @@ export default async function LaporanPage() {
               {SITE_CONFIG.organization.legalName} — {SITE_CONFIG.organization.bwiRegistrationNote}
             </p>
             <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              {SITE_CONFIG.organization.bwiLicenseNumber} • Laporan dipublikasikan dalam format PDF ringan tanpa membebani kuota internet Anda.
+              {SITE_CONFIG.organization.bwiLicenseNumber}
             </p>
           </div>
         </div>
